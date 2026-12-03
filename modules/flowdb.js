@@ -54,6 +54,7 @@ const DEBOUNCE = 750;
 const RUNTIME = { unixsocket: 1, env: 1, variables2: 1, directory: 1 };
 
 var DEFAULTS = null;
+var EXPERIMENTAL = [];
 
 function directory() {
 	return CONF.directory || PATH.root('flowstream');
@@ -85,12 +86,22 @@ exports.loaddefaults = function() {
 		var body = F.Fs.readFileSync(DEFAULT_COMPONENTS_FILE, 'utf8');
 		var parsed = body ? body.toString('utf8').parseJSON(true) : null;
 		DEFAULTS = parsed && parsed.components && parsed.components.constructor === Object ? parsed.components : {};
+		EXPERIMENTAL = parsed && parsed.experimental instanceof Array ? parsed.experimental.filter(id => typeof(id) === 'string') : [];
 	} catch (e) {
 		DEFAULTS = {};
+		EXPERIMENTAL = [];
 		F.error('Failed to load default components from ' + DEFAULT_COMPONENTS_FILE, e);
 	}
 
 	return DEFAULTS;
+};
+
+// Ids from the optional top-level "experimental" array of defaultComponents.json. The
+// designer hides them from the palette while the main app is in Production mode (see
+// public/parts/flow.html). Shared, cached, treat as read-only.
+exports.loadexperimental = function() {
+	exports.loaddefaults();
+	return EXPERIMENTAL;
 };
 
 // Fresh components object: the stored (custom / imported) ones plus the defaults.

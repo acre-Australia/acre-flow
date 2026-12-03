@@ -68,9 +68,10 @@ function index($) {
 
 // The designer hides the source-editing context-menu actions for components that come
 // from defaultComponents.json (they are supplied by the deployment, not by users), so it
-// needs their ids. See public/parts/flow.html.
+// needs their ids. It also needs the experimental ids, which it hides from the palette
+// in Production mode. See public/parts/flow.html.
 function designer($) {
-	$.view('designer', Object.keys(MODS.flowdb.loaddefaults()));
+	$.view('designer', { defaultcomponents: Object.keys(MODS.flowdb.loaddefaults()), experimental: MODS.flowdb.loadexperimental() });
 }
 
 function sso($) {
