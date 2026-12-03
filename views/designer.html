@@ -65,7 +65,8 @@
 	<ui-component name="importer" path="common.form2" config="if:sourceform;url:@{#}/forms/source.html"></ui-component>
 	<ui-component name="importer" path="common.form2" config="if:backupform;url:@{#}/forms/backup.html"></ui-component>
 
-	@{json(model, 'defaultcomponents')}
+	@{json(model.defaultcomponents, 'defaultcomponents')}
+	@{json(model.experimental, 'experimentalcomponents')}
 
 	<script>
 
@@ -92,6 +93,8 @@
 		common.language = '@{controller.language}';
 		common.maxnodes = +'@{CONF.flowstream_maxnodes}' || 0; // 0 = unlimited
 		common.defaultcomponents = PARSE('#defaultcomponents') || [];
+		// Hidden from the palette (and not addable) while common.productionmode is on
+		common.experimentalcomponents = PARSE('#experimentalcomponents') || [];
 		common.flowversion = '@{CONF.acreflow_commit_hash}' || '-';
 		common.componentsversion = '@{CONF.acreflow_components_commit_hash}' || '-';
 		common.page = '';
@@ -105,6 +108,8 @@
 		common.page = common.socket ? 'flow' : '';
 		// Engineer Mode off in the main app: see views/index.html (common.setreadonly)
 		common.readonly = '@{query.readonly}' === '1';
+		// Production mode on in the main app: see views/index.html (common.setproductionmode)
+		common.productionmode = '@{query.productionmode}' === '1';
 		$('body').tclass('ui-readonly', common.readonly);
 		common.user = {
 			isFullEngineer: false
@@ -162,6 +167,9 @@
 						case 'readonly':
 							$('body').tclass('ui-readonly', msg.value === true);
 							SET('common.readonly', msg.value === true);
+							break;
+						case 'productionmode':
+							SET('common.productionmode', msg.value === true);
 							break;
 						case 'components':
 							common.components = msg.value;
