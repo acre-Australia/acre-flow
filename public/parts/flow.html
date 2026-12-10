@@ -269,6 +269,18 @@
 			}
 		}
 
+		// Production mode is on in the main app (common.productionmode, see views/index.html)
+		// and the component is listed in the "experimental" array of defaultComponents.json.
+		// Such components are hidden from the palette and cannot be added, cloned or pasted,
+		// but nodes already in the FlowStream keep working and stay configurable.
+		function isexperimental(id) {
+			return !!(common.productionmode && id && (common.experimentalcomponents || EMPTYARRAY).indexOf(id) !== -1);
+		}
+
+		function experimentalwarning(names) {
+			SETTER('notify/warning', '@(Not available in Production mode:) ' + names.join(', ').encode());
+		}
+
 		// Keeps headers and the allowed menu items, then tidies up the separators
 		function readonlyitems(items, allowed) {
 			var arr = [];
@@ -1258,6 +1270,18 @@
 			var cloned = {};
 			var now = Date.now();
 
+			var blocked = [];
+			for (var item of selected.components) {
+				var instance = model.data[item.id];
+				if (instance && isexperimental(instance.component))
+					blocked.push(instance.Component ? instance.Component.name : instance.component);
+			}
+
+			if (blocked.length) {
+				experimentalwarning(blocked);
+				return;
+			}
+
 			if (exceedsnodes(selected.components.length))
 				return;
 
@@ -1355,6 +1379,14 @@
 			} else {
 				var com = flow.components.findItem('id', id);
 				var obj = {};
+
+				if (!com)
+					return;
+
+				if (isexperimental(com.id)) {
+					experimentalwarning([com.name]);
+					return;
+				}
 
 				if (exceedsnodes(1))
 					return;
@@ -1610,11 +1642,44 @@
 			$('.flowcomponents').tclass('searching', !!value);
 		});
 
+		// Grouped, sorted list for the component palette (public/panels/flow.html)
+		var palette = function(components) {
+
+			var groups = {};
+
+			for (var com of components) {
+
+				if ((com.meta && com.meta.secret) || isexperimental(com.id))
+					continue;
+
+				var g = com.group || 'Common';
+				if (groups[g])
+					groups[g].push(com);
+				else
+					groups[g] = [com];
+			}
+
+			collapsedgroups = PREF.flowcomponentgroups || collapsedgroups;
+
+			var arr = [];
+			for (var key in groups) {
+				groups[key].quicksort('name');
+				arr.push({ name: key, color: Thelpers.color(key), items: groups[key], collapsed: !!collapsedgroups[key] });
+			}
+
+			arr.quicksort('name');
+			return arr;
+		};
+
+		WATCH('common.productionmode', function() {
+			if (flow.components)
+				exports.set('components2', palette(flow.components));
+		});
+
 		var loadcomponents = function(response) {
 
 			var js = [];
 			var css = [];
-			var groups = {};
 			var checksums_tmp = {};
 			var colors = {};
 			var clsname = 'CLA' + 'SS';
@@ -1647,13 +1712,6 @@
 				if (!colors[com.groupclass])
 					colors[com.groupclass] = Thelpers.color(g);
 
-				if (com.meta && com.meta.secret)
-					continue;
-
-				if (groups[g])
-					groups[g].push(com);
-				else
-					groups[g] = [com];
 			}
 
 			if (js.length) {
@@ -1661,25 +1719,16 @@
 				W.flowinstances.current = '';
 			}
 
-			collapsedgroups = PREF.flowcomponentgroups || collapsedgroups;
-
-			var arr = [];
-			for (var key in groups) {
-				groups[key].quicksort('name');
-				arr.push({ name: key, color: Thelpers.color(key), items: groups[key], collapsed: !!collapsedgroups[key] });
-			}
-
 			for (var key in colors)
 				css.push('.' + key + ' header i{background:' + colors[key] + '}');
 
-			arr.quicksort('name');
 			CSS(css.join(''), 'flowcomponents');
 
 			exports.scope();
 			SET('?.components', response);
 
 			exports.scope();
-			SET('?.components2', arr);
+			SET('?.components2', palette(response));
 
 			var model = exports.model;
 			if (model.data) {
@@ -2574,6 +2623,22 @@
 			var add = [];
 			var cloned = {};
 			var now = Date.now();
+
+			// Experimental components are left out of the paste; the rest still goes in
+			var blocked = [];
+			items = items.filter(function(item) {
+				if (!isexperimental(item.component))
+					return true;
+				var com = model.components.findItem('id', item.component);
+				var name = com ? com.name : item.component;
+				blocked.indexOf(name) === -1 && blocked.push(name);
+			});
+
+			if (blocked.length)
+				experimentalwarning(blocked);
+
+			if (!items.length)
+				return;
 
 			if (exceedsnodes(items.length))
 				return;

@@ -77,7 +77,7 @@ body:not(.ui-readonly) .readonly-show { display: none !important; }
 
 .flowcomponents { padding: 0 5px 0; }
 .flowcomponents figure { height: 24px; font-size: 11px; padding: 0 5px; margin: 0 10px 5px; border-radius: var(--radius); cursor: grab; line-height: 19px; background-color: #F8F8F8; border: 1px solid transparent; }
-.flowcomponents .caption i { float: left; font-size: 11px; margin: 2px 5px 0 0; }
+.flowcomponents .caption i { float: left; font-size: 11px; margin: 6px 5px 0 0; }
 
 .type-pub, .type-input2, .type-input { background-color: #EDF7FF !important; }
 .type-sub, .type-output2, .type-output { background-color: #FFEDF8 !important; }
